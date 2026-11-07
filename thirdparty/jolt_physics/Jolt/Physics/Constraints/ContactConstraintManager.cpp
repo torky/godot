@@ -21,6 +21,13 @@
 
 JPH_NAMESPACE_BEGIN
 
+/// Sort key of a contact constraint that depends on the stable keys of the bodies instead of their BodyIDs
+static inline uint64 sStableSortKey(const Body &inBody1, const SubShapeID &inSubShapeID1, const Body &inBody2, const SubShapeID &inSubShapeID2)
+{
+	uint32 data[4] = { inBody1.GetStableKey(), inSubShapeID1.GetValue(), inBody2.GetStableKey(), inSubShapeID2.GetValue() };
+	return HashBytes(data, sizeof(data));
+}
+
 using namespace literals;
 
 #ifdef JPH_DEBUG_RENDERER
@@ -864,6 +871,7 @@ void ContactConstraintManager::TemplatedGetContactsFromCache(ContactAllocator &i
 		const SubShapeIDPair &input_key = input_kv->GetKey();
 		const CachedManifold &input_cm = input_kv->GetValue();
 		JPH_ASSERT(input_cm.mNumContactPoints > 0); // There should be contact points in this manifold!
+		JPH_ASSERT(input_key.GetBody1ID() == inBody1.GetID()); // The dispatcher orders the bodies like the cached manifolds
 
 		// Create room for manifold in write buffer and copy data
 		uint64 input_hash = input_key.GetHash();
@@ -918,7 +926,7 @@ void ContactConstraintManager::TemplatedGetContactsFromCache(ContactAllocator &i
 				|| (Type2 == EMotionType::Dynamic && settings.mInvMassScale2 != 0.0f)))
 		{
 			// Create a new constraint
-			ContactConstraint<Type1, Type2> *constraint = CreateConstraint<Type1, Type2>(link_bodies, inBody1, inBody2, input_hash, output_handle, world_space_normal, settings, output_cm->mNumContactPoints);
+			ContactConstraint<Type1, Type2> *constraint = CreateConstraint<Type1, Type2>(link_bodies, inBody1, inBody2, sStableSortKey(inBody1, input_key.GetSubShapeID1(), inBody2, input_key.GetSubShapeID2()), output_handle, world_space_normal, settings, output_cm->mNumContactPoints);
 			if (constraint == nullptr)
 			{
 				ioContactAllocator.mErrors |= EPhysicsUpdateError::ContactConstraintsFull;
@@ -1062,6 +1070,11 @@ void ContactConstraintManager::GetContactsFromCache(ContactAllocator &ioContactA
 	if (input_cbp.mFirstCachedManifold == ManifoldMap::cInvalidHandle)
 		return;
 
+	// Cached manifolds keep the body order they were created with, which is not always the id order of this lookup.
+	// All manifolds of a body pair are created in the same step and share that order.
+	if (mReadCache->FromHandle(input_cbp.mFirstCachedManifold)->GetKey().GetBody1ID() != body1->GetID())
+		std::swap(body1, body2);
+
 	// Build dispatch table
 	// Note: Non-dynamic vs non-dynamic can happen in this case due to one body being a sensor, so we need to have an extended table here
 	using DispatchFunc = void (ContactConstraintManager::*)(ContactAllocator &, Body &, Body &, const CachedBodyPair &, CachedBodyPair &);
@@ -1197,7 +1210,7 @@ void ContactConstraintManager::TemplatedAddContactConstraint(ContactAllocator &i
 			|| (Type2 == EMotionType::Dynamic && settings.mInvMassScale2 != 0.0f)))
 	{
 		// Create a new constraint
-		ContactConstraint<Type1, Type2> *constraint = CreateConstraint<Type1, Type2>(ioActivateAndLinkBodies, inBody1, inBody2, key_hash, new_manifold_handle, inManifold.mWorldSpaceNormal, settings, num_contact_points);
+		ContactConstraint<Type1, Type2> *constraint = CreateConstraint<Type1, Type2>(ioActivateAndLinkBodies, inBody1, inBody2, sStableSortKey(inBody1, inManifold.mSubShapeID1, inBody2, inManifold.mSubShapeID2), new_manifold_handle, inManifold.mWorldSpaceNormal, settings, num_contact_points);
 		if (constraint == nullptr)
 		{
 			ioContactAllocator.mErrors |= EPhysicsUpdateError::ContactConstraintsFull;
@@ -1341,11 +1354,15 @@ void ContactConstraintManager::AddContactConstraint(ContactAllocator &ioContactA
 
 	JPH_ASSERT(inManifold.mWorldSpaceNormal.IsNormalized());
 
-	// Swap bodies so that body 1 id < body 2 id
+	// Swap bodies so that body 1 id < body 2 id.
+	// Solid pairs are ordered on the stable key instead: the orientation decides the sign of the contact normal and the friction tangents,
+	// so it must not depend on BodyID assignment order. Sensor pairs create no constraint and keep the id order, which keeps their cache keys
+	// unchanged when the stable keys are reset (a changed key would fire a spurious OnContactRemoved for an ongoing overlap).
 	const ContactManifold *manifold;
 	Body *body1, *body2;
 	ContactManifold temp;
-	if (inBody2.GetID() < inBody1.GetID())
+	bool swap = inBody1.IsSensor() || inBody2.IsSensor()? inBody2.GetID() < inBody1.GetID() : inBody2.IsStableLess(inBody1);
+	if (swap)
 	{
 		body1 = &inBody2;
 		body2 = &inBody1;
@@ -1484,13 +1501,13 @@ void ContactConstraintManager::SortContacts(uint32 *ioConstraintOffsetBegin, uin
 		if (lhs.mSortKey != rhs.mSortKey)
 			return lhs.mSortKey < rhs.mSortKey;
 
-		// If they're equal we use the IDs of body 1 to order
+		// If they're equal we use the stable keys of body 1 to order
 		if (lhs.mBody1 != rhs.mBody1)
-			return lhs.mBody1->GetID() < rhs.mBody1->GetID();
+			return lhs.mBody1->IsStableLess(*rhs.mBody1);
 
-		// If they're still equal we use the IDs of body 2 to order
+		// If they're still equal we use the stable keys of body 2 to order
 		if (lhs.mBody2 != rhs.mBody2)
-			return lhs.mBody2->GetID() < rhs.mBody2->GetID();
+			return lhs.mBody2->IsStableLess(*rhs.mBody2);
 
 		JPH_ASSERT(inLHS == inRHS, "Hash collision, ordering will be inconsistent");
 		return false;
@@ -2032,6 +2049,33 @@ bool ContactConstraintManager::RestoreState(StateRecorder &inStream, const State
 	}
 
 	return success;
+}
+
+void ContactConstraintManager::ResetContactCache()
+{
+	ManifoldCache &read_cache = mCache[mCacheWriteIdx ^ 1];
+	read_cache.Clear();
+#ifdef JPH_ENABLE_ASSERTS
+	read_cache.Finalize();
+#endif
+}
+
+void ContactConstraintManager::ResetWarmStart()
+{
+	mCache[mCacheWriteIdx ^ 1].ResetWarmStart();
+}
+
+void ContactConstraintManager::ManifoldCache::ResetWarmStart()
+{
+	for (MKeyValue &kv : mCachedManifolds)
+	{
+		CachedManifold &cm = kv.GetValue();
+		cm.mFrictionLambda[0] = 0.0f;
+		cm.mFrictionLambda[1] = 0.0f;
+		cm.mAngularFrictionLambda = 0.0f;
+		for (uint16 i = 0; i < cm.mNumContactPoints; ++i)
+			cm.mContactPoints[i].mNonPenetrationLambda = 0.0f;
+	}
 }
 
 JPH_NAMESPACE_END

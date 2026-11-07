@@ -199,6 +199,7 @@ Body *BodyManager::AllocateBody(const BodyCreationSettings &inBodyCreationSettin
 	}
 	body->mBodyType = EBodyType::RigidBody;
 	body->ApplyBodyCreationSettings(inBodyCreationSettings, *mBroadPhaseLayerInterface);
+	body->ResetStableKey();
 
 	return body;
 }
@@ -216,6 +217,7 @@ Body *BodyManager::AllocateSoftBody(const SoftBodyCreationSettings &inSoftBodyCr
 	body->mMotionProperties = mp;
 	body->mShape = shape;
 	body->ApplySoftBodyCreationSettings(inSoftBodyCreationSettings, *mBroadPhaseLayerInterface);
+	body->ResetStableKey();
 
 	return body;
 }

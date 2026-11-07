@@ -60,6 +60,10 @@ int PhysicsIntersectRayResult3D::get_collider_face_index() const {
 	return result.face_index;
 }
 
+real_t PhysicsIntersectRayResult3D::get_fraction() const {
+	return result.fraction;
+}
+
 void PhysicsIntersectRayResult3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_position"), &PhysicsIntersectRayResult3D::get_position);
 	ClassDB::bind_method(D_METHOD("get_normal"), &PhysicsIntersectRayResult3D::get_normal);
@@ -68,6 +72,7 @@ void PhysicsIntersectRayResult3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_collider"), &PhysicsIntersectRayResult3D::get_collider);
 	ClassDB::bind_method(D_METHOD("get_collider_shape"), &PhysicsIntersectRayResult3D::get_collider_shape);
 	ClassDB::bind_method(D_METHOD("get_collider_face_index"), &PhysicsIntersectRayResult3D::get_collider_face_index);
+	ClassDB::bind_method(D_METHOD("get_fraction"), &PhysicsIntersectRayResult3D::get_fraction);
 
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR3, "position"), "", "get_position");
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR3, "normal"), "", "get_normal");
@@ -76,4 +81,5 @@ void PhysicsIntersectRayResult3D::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "collider"), "", "get_collider");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "collider_shape"), "", "get_collider_shape");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "collider_face_index"), "", "get_collider_face_index");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "fraction"), "", "get_fraction");
 }

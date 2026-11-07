@@ -61,6 +61,8 @@ struct RayResult {
 	[[deprecated("Use `collider_id` instead.")]] Object *collider = nullptr;
 	int shape = 0;
 	int face_index = -1;
+	real_t fraction = 0.0f;
+	int total_hits_considered = 0;
 
 	_FORCE_INLINE_ Object *get_collider() const {
 #ifndef DISABLE_DEPRECATED
