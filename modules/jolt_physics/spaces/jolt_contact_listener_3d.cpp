@@ -368,6 +368,10 @@ bool JoltContactListener3D::_has_shape_shifted(const JoltShapedObject3D &p_objec
 }
 
 void JoltContactListener3D::_evaluate_area_overlap(const JoltArea3D &p_area, const JoltArea3D &p_other_area, const JPH::SubShapeIDPair &p_shape_pair) {
+	if (unlikely(!provisional_area_overlaps.is_empty()) && provisional_area_overlaps.has(p_shape_pair)) {
+		_get_thread_locals().area_confirms.push_back(p_shape_pair);
+	}
+
 	if (p_area.can_monitor(p_other_area)) {
 		if (!area_overlaps.has(p_shape_pair)) {
 			_get_thread_locals().area_enters.push_back(p_shape_pair);
@@ -386,6 +390,10 @@ void JoltContactListener3D::_evaluate_area_overlap(const JoltArea3D &p_area, con
 }
 
 void JoltContactListener3D::_evaluate_area_overlap(const JoltArea3D &p_area, const JoltBody3D &p_body, const JPH::SubShapeIDPair &p_shape_pair) {
+	if (unlikely(!provisional_area_overlaps.is_empty()) && provisional_area_overlaps.has(p_shape_pair)) {
+		_get_thread_locals().area_confirms.push_back(p_shape_pair);
+	}
+
 	if (p_area.can_monitor(p_body)) {
 		if (!area_overlaps.has(p_shape_pair)) {
 			_get_thread_locals().area_enters.push_back(p_shape_pair);
@@ -447,7 +455,42 @@ void JoltContactListener3D::_flush_contacts() {
 	}
 }
 
+void JoltContactListener3D::_expire_provisional_area_overlaps() {
+	if (provisional_area_overlaps.is_empty()) {
+		return;
+	}
+
+	for (ThreadLocals &tl : ThreadLocals::instances) {
+		for (const JPH::SubShapeIDPair &shape_pair : tl.area_confirms) {
+			provisional_area_overlaps.erase(shape_pair);
+		}
+		for (const JPH::SubShapeIDPair &shape_pair : tl.area_exits) {
+			provisional_area_overlaps.erase(shape_pair);
+		}
+	}
+
+	int expired = 0;
+	for (const JPH::SubShapeIDPair &shape_pair : provisional_area_overlaps) {
+		if (area_overlaps.erase(shape_pair)) {
+			_dispatch_area_exit(shape_pair);
+			expired++;
+		}
+	}
+
+	provisional_area_overlaps.clear();
+
+	if (expired > 0) {
+		print_line(vformat("Jolt canonicalize: exited %d area overlap(s) the first step after canonicalize did not report.", expired));
+	}
+}
+
 void JoltContactListener3D::_flush_area_body_events() {
+	_expire_provisional_area_overlaps();
+
+	for (ThreadLocals &tl : ThreadLocals::instances) {
+		tl.area_confirms.clear();
+	}
+
 	uint32_t new_overlap_count = area_overlaps.size();
 	for (const ThreadLocals &tl : ThreadLocals::instances) {
 		new_overlap_count -= tl.area_exits.size();
@@ -569,6 +612,25 @@ void JoltContactListener3D::_dispatch_area_exit(const JPH::SubShapeIDPair &p_sha
 		area1->shape_exited(body_id2, sub_shape_id2, sub_shape_id1);
 	} else if (area2 != nullptr) {
 		area2->shape_exited(body_id1, sub_shape_id1, sub_shape_id2);
+	}
+}
+
+void JoltContactListener3D::clear_area_overlaps() {
+	area_overlaps.clear();
+	provisional_area_overlaps.clear();
+
+	const MutexLock lock(ThreadLocals::instances_mutex);
+	for (ThreadLocals &tl : ThreadLocals::instances) {
+		tl.area_enters.clear();
+		tl.area_exits.clear();
+		tl.area_confirms.clear();
+	}
+}
+
+void JoltContactListener3D::clear_contacts() {
+	const MutexLock lock(ThreadLocals::instances_mutex);
+	for (ThreadLocals &tl : ThreadLocals::instances) {
+		tl.manifolds.clear();
 	}
 }
 

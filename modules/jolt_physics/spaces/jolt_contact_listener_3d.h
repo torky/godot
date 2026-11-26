@@ -88,6 +88,7 @@ class JoltContactListener3D final
 		LocalVector<JPH::SubShapeIDPair> area_enters;
 		LocalVector<JPH::SubShapeIDPair> area_exits;
 		LocalVector<JPH::SubShapeIDPair> area_soft_body_overlaps;
+		LocalVector<JPH::SubShapeIDPair> area_confirms;
 
 		inline static SelfList<ThreadLocals>::List instances;
 		inline static BinaryMutex instances_mutex;
@@ -105,6 +106,7 @@ class JoltContactListener3D final
 
 	HashSet<JPH::SubShapeIDPair, ShapePairHasher> area_overlaps;
 	HashSet<JPH::SubShapeIDPair, ShapePairHasher> area_soft_body_overlaps;
+	HashSet<JPH::SubShapeIDPair, ShapePairHasher> provisional_area_overlaps;
 
 	JoltSpace3D *space = nullptr;
 
@@ -146,6 +148,7 @@ class JoltContactListener3D final
 	void _flush_contacts();
 	void _flush_area_body_events();
 	void _flush_area_soft_body_events();
+	void _expire_provisional_area_overlaps();
 
 	void _dispatch_area_enter(const JPH::SubShapeIDPair &p_shape_pair);
 	void _dispatch_area_exit(const JPH::SubShapeIDPair &p_shape_pair);
@@ -157,13 +160,12 @@ public:
 	void pre_step();
 	void post_step();
 
-	void clear_area_overlaps() {
-		area_overlaps.clear();
-		area_enters.clear();
-		area_exits.clear();
+	void clear_area_overlaps();
+	void add_area_overlap(const JPH::SubShapeIDPair &p_shape_pair) {
+		area_overlaps.insert(p_shape_pair);
+		provisional_area_overlaps.insert(p_shape_pair);
 	}
-	void add_area_overlap(const JPH::SubShapeIDPair &p_shape_pair) { area_overlaps.insert(p_shape_pair); }
-	void clear_contacts() { manifolds_by_shape_pair.clear(); }
+	void clear_contacts();
 
 #ifdef DEBUG_ENABLED
 	const PackedVector3Array &get_debug_contacts() const { return debug_contacts; }
