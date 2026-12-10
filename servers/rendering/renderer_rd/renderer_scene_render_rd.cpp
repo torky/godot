@@ -1221,6 +1221,29 @@ void RendererSceneRenderRD::positional_soft_shadow_filter_set_quality(RSE::Shado
 	_update_shader_quality_settings();
 }
 
+void RendererSceneRenderRD::camera_cutout_set_focus(const Vector3 &p_focus, bool p_enabled) {
+	camera_cutout_focus = p_focus;
+	camera_cutout_enabled = p_enabled;
+}
+
+void RendererSceneRenderRD::camera_cutout_set_shape(float p_radius, float p_camera_radius, float p_edge, float p_focus_margin) {
+	camera_cutout_radius = p_radius;
+	camera_cutout_camera_radius = p_camera_radius;
+	camera_cutout_edge = MAX(p_edge, 0.001f);
+	camera_cutout_focus_margin = p_focus_margin;
+}
+
+void RendererSceneRenderRD::camera_cutout_store(float *r_focus, float *r_shape) const {
+	r_focus[0] = camera_cutout_focus.x;
+	r_focus[1] = camera_cutout_focus.y;
+	r_focus[2] = camera_cutout_focus.z;
+	r_focus[3] = camera_cutout_enabled ? 1.0f : 0.0f;
+	r_shape[0] = camera_cutout_radius;
+	r_shape[1] = camera_cutout_camera_radius;
+	r_shape[2] = camera_cutout_edge;
+	r_shape[3] = camera_cutout_focus_margin;
+}
+
 void RendererSceneRenderRD::directional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) {
 	ERR_FAIL_INDEX_MSG(p_quality, RSE::SHADOW_QUALITY_MAX, "Shadow quality too high, please see RenderingServer's ShadowQuality enum");
 

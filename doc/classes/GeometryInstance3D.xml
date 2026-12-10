@@ -39,6 +39,10 @@
 		</method>
 	</methods>
 	<members>
+		<member name="camera_cutout" type="bool" setter="set_camera_cutout" getter="is_camera_cutout" default="false">
+			If [code]true[/code], the geometry is cut away with a screen-door dither inside the camera cutout set by [method RenderingServer.camera_cutout_set_focus] and [method RenderingServer.camera_cutout_set_shape]: a cone from the camera to the focus point and a sphere around the camera. Back faces inside the cutout are discarded so the inside of a mesh never shows through the hole. Shadows are not affected.
+			[b]Note:[/b] Only supported when using the Forward+ rendering method.
+		</member>
 		<member name="cast_shadow" type="int" setter="set_cast_shadows_setting" getter="get_cast_shadows_setting" enum="GeometryInstance3D.ShadowCastingSetting" default="1">
 			The mode used to cast shadows from this instance.
 		</member>

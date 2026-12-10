@@ -466,6 +466,7 @@ public:
 		uint32_t visibility_dependencies_depth = 0;
 		float transparency = 0.0f;
 		bool transparency_dither = false;
+		bool camera_cutout = false;
 		double transparency_fade_start = -1.0;
 		float transparency_fade_duration = 0.0f;
 		bool transparency_fade_in = false;
@@ -1042,6 +1043,7 @@ public:
 	virtual void instance_set_visible(RID p_instance, bool p_visible);
 	virtual void instance_geometry_set_transparency(RID p_instance, float p_transparency);
 	virtual void instance_geometry_set_transparency_dither(RID p_instance, bool p_enable);
+	virtual void instance_geometry_set_camera_cutout(RID p_instance, bool p_enable);
 	virtual void instance_geometry_start_transparency_fade(RID p_instance, float p_duration_msec, bool p_fade_in, double p_start_msec);
 
 	virtual void instance_teleport(RID p_instance);
@@ -1392,6 +1394,8 @@ public:
 
 	PASS1(positional_soft_shadow_filter_set_quality, RSE::ShadowQuality)
 	PASS1(directional_soft_shadow_filter_set_quality, RSE::ShadowQuality)
+	PASS2(camera_cutout_set_focus, const Vector3 &, bool)
+	PASS4(camera_cutout_set_shape, float, float, float, float)
 
 	PASS2(sdfgi_set_debug_probe_select, const Vector3 &, const Vector3 &)
 

@@ -119,6 +119,24 @@
 				[b]Note:[/b] The equivalent node is [Camera3D].
 			</description>
 		</method>
+		<method name="camera_cutout_set_focus">
+			<return type="void" />
+			<param index="0" name="focus" type="Vector3" />
+			<param index="1" name="enabled" type="bool" />
+			<description>
+				Sets the global point the camera cutout reaches toward, and whether the cutout is applied. Only instances with [member GeometryInstance3D.camera_cutout] are cut.
+			</description>
+		</method>
+		<method name="camera_cutout_set_shape">
+			<return type="void" />
+			<param index="0" name="radius" type="float" />
+			<param index="1" name="camera_radius" type="float" />
+			<param index="2" name="edge" type="float" />
+			<param index="3" name="focus_margin" type="float" />
+			<description>
+				Sets the global camera cutout shape, a cone from the camera to the focus point: its [param radius] at the focus end, its [param camera_radius] at the camera end (also the radius of the sphere cut around the camera), the [param edge] width over which the cut dithers in, and the [param focus_margin] the cylinder stops short of the focus point.
+			</description>
+		</method>
 		<method name="camera_set_camera_attributes">
 			<return type="void" />
 			<param index="0" name="camera" type="RID" />
@@ -1897,6 +1915,14 @@
 			<param index="0" name="instance" type="RID" />
 			<description>
 				Returns a dictionary of per-instance shader uniform names of the per-instance shader uniform from the specified 3D geometry instance. The returned dictionary is in PropertyInfo format, with the keys [code]name[/code], [code]class_name[/code], [code]type[/code], [code]hint[/code], [code]hint_string[/code] and [code]usage[/code]. Equivalent to [method GeometryInstance3D.get_instance_shader_parameter].
+			</description>
+		</method>
+		<method name="instance_geometry_set_camera_cutout">
+			<return type="void" />
+			<param index="0" name="instance" type="RID" />
+			<param index="1" name="enable" type="bool" />
+			<description>
+				If [param enable] is [code]true[/code], the instance is cut away inside the global camera cutout. Equivalent to [member GeometryInstance3D.camera_cutout].
 			</description>
 		</method>
 		<method name="instance_geometry_set_cast_shadows_setting">

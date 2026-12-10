@@ -133,6 +133,7 @@ private:
 
 	float transparency = 0.0f;
 	bool transparency_dither = false;
+	bool camera_cutout = false;
 
 	float lod_bias = 1.0;
 
@@ -166,6 +167,8 @@ public:
 
 	void set_transparency_dither(bool p_enable);
 	bool is_transparency_dither() const;
+	void set_camera_cutout(bool p_enable);
+	bool is_camera_cutout() const;
 	void start_transparency_fade(float p_duration_msec, bool p_fade_in, double p_start_msec = -1.0);
 
 	void set_visibility_range_begin(float p_dist);

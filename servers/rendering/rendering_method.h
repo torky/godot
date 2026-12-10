@@ -97,6 +97,7 @@ public:
 	virtual void instance_set_visible(RID p_instance, bool p_visible) = 0;
 	virtual void instance_geometry_set_transparency(RID p_instance, float p_transparency) = 0;
 	virtual void instance_geometry_set_transparency_dither(RID p_instance, bool p_enable) = 0;
+	virtual void instance_geometry_set_camera_cutout(RID p_instance, bool p_enable) = 0;
 	virtual void instance_geometry_start_transparency_fade(RID p_instance, float p_duration_msec, bool p_fade_in, double p_start_msec) = 0;
 
 	virtual void instance_teleport(RID p_instance) = 0;
@@ -339,6 +340,8 @@ public:
 
 	virtual void positional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) = 0;
 	virtual void directional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) = 0;
+	virtual void camera_cutout_set_focus(const Vector3 &p_focus, bool p_enabled) = 0;
+	virtual void camera_cutout_set_shape(float p_radius, float p_camera_radius, float p_edge, float p_focus_margin) = 0;
 
 	/* Render Buffers */
 

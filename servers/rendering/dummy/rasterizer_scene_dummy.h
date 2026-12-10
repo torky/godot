@@ -61,6 +61,7 @@ public:
 		virtual void set_parent_fade_alpha(float p_alpha) override {}
 		virtual void set_transparency(float p_transparency) override {}
 		virtual void set_transparency_dither(bool p_enable) override {}
+		virtual void set_camera_cutout(bool p_enable) override {}
 		virtual void set_transparency_fade(double p_start_msec, float p_duration_msec, bool p_fade_in) override {}
 		virtual void set_use_baked_light(bool p_enable) override {}
 		virtual void set_use_dynamic_gi(bool p_enable) override {}
@@ -148,6 +149,8 @@ public:
 
 	void positional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) override {}
 	void directional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) override {}
+	void camera_cutout_set_focus(const Vector3 &p_focus, bool p_enabled) override {}
+	void camera_cutout_set_shape(float p_radius, float p_camera_radius, float p_edge, float p_focus_margin) override {}
 
 	RID fog_volume_instance_create(RID p_fog_volume) override { return RID(); }
 	void fog_volume_instance_set_transform(RID p_fog_volume_instance, const Transform3D &p_transform) override {}

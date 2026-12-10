@@ -908,6 +908,8 @@ public:
 	FUNC1(directional_soft_shadow_filter_set_quality, RSE::ShadowQuality);
 	FUNC1(decals_set_filter, RSE::DecalFilter);
 	FUNC1(light_projectors_set_filter, RSE::LightProjectorFilter);
+	FUNC2(camera_cutout_set_focus, const Vector3 &, bool);
+	FUNC4(camera_cutout_set_shape, float, float, float, float);
 	FUNC1(lightmaps_set_bicubic_filter, bool);
 	FUNC1(material_set_use_debanding, bool);
 
@@ -982,6 +984,7 @@ public:
 	FUNC2(instance_geometry_set_lod_bias, RID, float)
 	FUNC2(instance_geometry_set_transparency, RID, float)
 	FUNC2(instance_geometry_set_transparency_dither, RID, bool)
+	FUNC2(instance_geometry_set_camera_cutout, RID, bool)
 	FUNC4(instance_geometry_start_transparency_fade, RID, float, bool, double)
 	FUNC3(instance_geometry_set_shader_parameter, RID, const StringName &, const Variant &)
 	FUNC2RC(Variant, instance_geometry_get_shader_parameter, RID, const StringName &)

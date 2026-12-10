@@ -263,6 +263,18 @@ bool GeometryInstance3D::is_transparency_dither() const {
 	return transparency_dither;
 }
 
+void GeometryInstance3D::set_camera_cutout(bool p_enable) {
+	if (camera_cutout == p_enable) {
+		return;
+	}
+	camera_cutout = p_enable;
+	RS::get_singleton()->instance_geometry_set_camera_cutout(get_instance(), camera_cutout);
+}
+
+bool GeometryInstance3D::is_camera_cutout() const {
+	return camera_cutout;
+}
+
 void GeometryInstance3D::start_transparency_fade(float p_duration_msec, bool p_fade_in, double p_start_msec) {
 	RS::get_singleton()->instance_geometry_start_transparency_fade(get_instance(), p_duration_msec, p_fade_in, p_start_msec);
 }
@@ -593,6 +605,8 @@ void GeometryInstance3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_transparency"), &GeometryInstance3D::get_transparency);
 	ClassDB::bind_method(D_METHOD("set_transparency_dither", "enable"), &GeometryInstance3D::set_transparency_dither);
 	ClassDB::bind_method(D_METHOD("is_transparency_dither"), &GeometryInstance3D::is_transparency_dither);
+	ClassDB::bind_method(D_METHOD("set_camera_cutout", "enable"), &GeometryInstance3D::set_camera_cutout);
+	ClassDB::bind_method(D_METHOD("is_camera_cutout"), &GeometryInstance3D::is_camera_cutout);
 	ClassDB::bind_method(D_METHOD("start_transparency_fade", "duration_msec", "fade_in", "start_msec"), &GeometryInstance3D::start_transparency_fade, DEFVAL(-1.0));
 
 	ClassDB::bind_method(D_METHOD("set_visibility_range_end_margin", "distance"), &GeometryInstance3D::set_visibility_range_end_margin);
@@ -638,6 +652,7 @@ void GeometryInstance3D::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "material_overlay", PROPERTY_HINT_RESOURCE_TYPE, "BaseMaterial3D,ShaderMaterial", PROPERTY_USAGE_DEFAULT), "set_material_overlay", "get_material_overlay");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "transparency", PROPERTY_HINT_RANGE, "0.0,1.0,0.01"), "set_transparency", "get_transparency");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "transparency_dither"), "set_transparency_dither", "is_transparency_dither");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "camera_cutout", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NONE), "set_camera_cutout", "is_camera_cutout");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "cast_shadow", PROPERTY_HINT_ENUM, "Off,On,Double-Sided,Shadows Only"), "set_cast_shadows_setting", "get_cast_shadows_setting");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "extra_cull_margin", PROPERTY_HINT_RANGE, "0,16384,0.01,suffix:m"), "set_extra_cull_margin", "get_extra_cull_margin");
 	ADD_PROPERTY(PropertyInfo(Variant::AABB, "custom_aabb", PROPERTY_HINT_NONE, "suffix:m"), "set_custom_aabb", "get_custom_aabb");

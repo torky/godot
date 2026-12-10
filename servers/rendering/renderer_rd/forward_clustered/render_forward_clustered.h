@@ -478,6 +478,7 @@ private:
 				// This value is not part of the sort key as there are no more available bits.
 				uint32_t uses_lightmap_specular : 1;
 				uint32_t uses_dither : 1;
+				uint32_t uses_cutout : 1;
 			};
 			uint32_t value;
 		};

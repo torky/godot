@@ -2608,6 +2608,8 @@ void RenderingServer::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("positional_soft_shadow_filter_set_quality", "quality"), &RenderingServer::positional_soft_shadow_filter_set_quality);
 	ClassDB::bind_method(D_METHOD("directional_soft_shadow_filter_set_quality", "quality"), &RenderingServer::directional_soft_shadow_filter_set_quality);
+	ClassDB::bind_method(D_METHOD("camera_cutout_set_focus", "focus", "enabled"), &RenderingServer::camera_cutout_set_focus);
+	ClassDB::bind_method(D_METHOD("camera_cutout_set_shape", "radius", "camera_radius", "edge", "focus_margin"), &RenderingServer::camera_cutout_set_shape);
 	ClassDB::bind_method(D_METHOD("directional_shadow_atlas_set_size", "size", "is_16bits"), &RenderingServer::directional_shadow_atlas_set_size);
 
 	BIND_ENUM_CONSTANT(RSE::SHADOW_QUALITY_HARD);
@@ -3236,6 +3238,7 @@ void RenderingServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("instance_set_visible", "instance", "visible"), &RenderingServer::instance_set_visible);
 	ClassDB::bind_method(D_METHOD("instance_geometry_set_transparency", "instance", "transparency"), &RenderingServer::instance_geometry_set_transparency);
 	ClassDB::bind_method(D_METHOD("instance_geometry_set_transparency_dither", "instance", "enable"), &RenderingServer::instance_geometry_set_transparency_dither);
+	ClassDB::bind_method(D_METHOD("instance_geometry_set_camera_cutout", "instance", "enable"), &RenderingServer::instance_geometry_set_camera_cutout);
 	ClassDB::bind_method(D_METHOD("instance_geometry_start_transparency_fade", "instance", "duration_msec", "fade_in", "start_msec"), &RenderingServer::instance_geometry_start_transparency_fade, DEFVAL(-1.0));
 
 	ClassDB::bind_method(D_METHOD("instance_teleport", "instance"), &RenderingServer::instance_teleport);

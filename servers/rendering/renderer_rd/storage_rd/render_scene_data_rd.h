@@ -185,6 +185,9 @@ private:
 		float IBL_exposure_normalization; // Adjusts for baked exposure.
 		uint32_t camera_visible_layers;
 		float pass_alpha_multiplier;
+
+		float camera_cutout_focus[4]; // xyz focus point, w > 0 when the cutout is enabled.
+		float camera_cutout_shape[4]; // Cylinder radius, camera sphere radius, edge width, focus margin.
 	};
 
 	struct UBODATA {

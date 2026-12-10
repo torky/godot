@@ -158,6 +158,10 @@ bool sc_instance_dither() {
 	return ((sc_packed_1() >> 8) & 1U) != 0;
 }
 
+bool sc_instance_cutout() {
+	return ((sc_packed_1() >> 9) & 1U) != 0;
+}
+
 float instance_dither_threshold(vec2 frag_coord) {
 	const float bayer[16] = float[16](
 			0.0, 8.0, 2.0, 10.0,

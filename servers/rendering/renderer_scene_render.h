@@ -266,6 +266,8 @@ public:
 
 	virtual void positional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) = 0;
 	virtual void directional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) = 0;
+	virtual void camera_cutout_set_focus(const Vector3 &p_focus, bool p_enabled) = 0;
+	virtual void camera_cutout_set_shape(float p_radius, float p_camera_radius, float p_edge, float p_focus_margin) = 0;
 
 	virtual RID fog_volume_instance_create(RID p_fog_volume) = 0;
 	virtual void fog_volume_instance_set_transform(RID p_fog_volume_instance, const Transform3D &p_transform) = 0;

@@ -56,6 +56,7 @@ public:
 	virtual void set_parent_fade_alpha(float p_alpha) = 0;
 	virtual void set_transparency(float p_transparency) = 0;
 	virtual void set_transparency_dither(bool p_enable) = 0;
+	virtual void set_camera_cutout(bool p_enable) = 0;
 	virtual void set_transparency_fade(double p_start_msec, float p_duration_msec, bool p_fade_in) = 0;
 	virtual void set_use_baked_light(bool p_enable) = 0;
 	virtual void set_use_dynamic_gi(bool p_enable) = 0;
@@ -111,6 +112,7 @@ public:
 	float parent_fade_alpha = 1.0;
 	float force_alpha = 1.0;
 	bool transparency_dither = false;
+	bool camera_cutout = false;
 	double transparency_fade_start = -1.0;
 	float transparency_fade_duration = 0.0;
 	bool transparency_fade_in = false;
@@ -154,6 +156,7 @@ public:
 	virtual void set_parent_fade_alpha(float p_alpha) override;
 	virtual void set_transparency(float p_transparency) override;
 	virtual void set_transparency_dither(bool p_enable) override;
+	virtual void set_camera_cutout(bool p_enable) override;
 	virtual void set_transparency_fade(double p_start_msec, float p_duration_msec, bool p_fade_in) override;
 	virtual void set_use_baked_light(bool p_enable) override;
 	virtual void set_use_dynamic_gi(bool p_enable) override;

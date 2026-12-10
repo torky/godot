@@ -1214,6 +1214,36 @@ void fragment_shader(in SceneData scene_data) {
 	float ao_light_affect = 0.0;
 
 	float alpha_highp = float(instances.data[instance_index].flags >> INSTANCE_FLAGS_FADE_SHIFT) / float(255.0);
+	if (sc_instance_cutout() && scene_data.camera_cutout_focus.w > 0.0) {
+		vec3 cutout_camera = vec3(scene_data.inv_view_matrix[0].w, scene_data.inv_view_matrix[1].w, scene_data.inv_view_matrix[2].w);
+		vec3 cutout_world = (vec4(vertex, 1.0) * scene_data.inv_view_matrix).xyz;
+		vec4 shape = scene_data.camera_cutout_shape;
+		vec3 to_frag = cutout_world - cutout_camera;
+		float near_opacity = smoothstep(shape.y - shape.z, shape.y, length(to_frag));
+		float cylinder_opacity = 1.0;
+		float back_reach = 1.0;
+		vec3 axis = scene_data.camera_cutout_focus.xyz - cutout_camera;
+		float axis_len = length(axis);
+		if (axis_len > shape.w) {
+			vec3 dir = axis / axis_len;
+			float along = dot(to_frag, dir);
+			float radial = length(to_frag - dir * along);
+			float stop = axis_len - shape.w;
+			float past_focus = smoothstep(stop - shape.z, stop, along);
+			float behind_camera = 1.0 - step(0.0, along);
+			float outside = max(past_focus, behind_camera);
+			float cone_radius = mix(shape.y, shape.x, clamp(along / stop, 0.0, 1.0));
+			cylinder_opacity = max(smoothstep(cone_radius - shape.z, cone_radius, radial), outside);
+			back_reach = max(step(cone_radius + shape.z, radial), outside);
+		}
+		float cutout_opacity = min(near_opacity, cylinder_opacity);
+		if (!gl_FrontFacing && min(back_reach, step(shape.y + shape.z, length(to_frag))) < 1.0) {
+			discard;
+		}
+		if (cutout_opacity < instance_dither_threshold(gl_FragCoord.xy)) {
+			discard;
+		}
+	}
 	if (sc_instance_dither()) {
 		if (alpha_highp < instance_dither_threshold(gl_FragCoord.xy)) {
 			discard;

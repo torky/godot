@@ -114,6 +114,10 @@ void RenderGeometryInstanceBase::set_transparency_dither(bool p_enable) {
 	transparency_dither = p_enable;
 }
 
+void RenderGeometryInstanceBase::set_camera_cutout(bool p_enable) {
+	camera_cutout = p_enable;
+}
+
 void RenderGeometryInstanceBase::set_transparency_fade(double p_start_msec, float p_duration_msec, bool p_fade_in) {
 	transparency_fade_start = p_start_msec;
 	transparency_fade_duration = MAX(p_duration_msec, 0.0f);

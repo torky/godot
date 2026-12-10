@@ -952,6 +952,8 @@ public:
 
 	void positional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) override;
 	void directional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) override;
+	void camera_cutout_set_focus(const Vector3 &p_focus, bool p_enabled) override {}
+	void camera_cutout_set_shape(float p_radius, float p_camera_radius, float p_edge, float p_focus_margin) override {}
 
 	RID fog_volume_instance_create(RID p_fog_volume) override;
 	void fog_volume_instance_set_transform(RID p_fog_volume_instance, const Transform3D &p_transform) override;

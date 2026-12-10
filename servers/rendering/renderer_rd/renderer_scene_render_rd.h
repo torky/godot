@@ -133,6 +133,12 @@ private:
 	/* Shadow atlas */
 	RSE::ShadowQuality shadows_quality = RSE::SHADOW_QUALITY_MAX; //So it always updates when first set
 	RSE::ShadowQuality directional_shadow_quality = RSE::SHADOW_QUALITY_MAX;
+	Vector3 camera_cutout_focus;
+	bool camera_cutout_enabled = false;
+	float camera_cutout_radius = 1.25f;
+	float camera_cutout_camera_radius = 1.0f;
+	float camera_cutout_edge = 0.5f;
+	float camera_cutout_focus_margin = 0.5f;
 	float shadows_quality_radius = 1.0;
 	float directional_shadow_quality_radius = 1.0;
 
@@ -269,6 +275,9 @@ public:
 
 	virtual void positional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) override;
 	virtual void directional_soft_shadow_filter_set_quality(RSE::ShadowQuality p_quality) override;
+	virtual void camera_cutout_set_focus(const Vector3 &p_focus, bool p_enabled) override;
+	virtual void camera_cutout_set_shape(float p_radius, float p_camera_radius, float p_edge, float p_focus_margin) override;
+	void camera_cutout_store(float *r_focus, float *r_shape) const;
 
 	virtual void decals_set_filter(RSE::DecalFilter p_filter) override;
 	virtual void light_projectors_set_filter(RSE::LightProjectorFilter p_filter) override;
