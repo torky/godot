@@ -1168,7 +1168,7 @@ void Skeleton3D::force_update_bone_transforms_with_modifiers(double p_delta) {
 	for (uint32_t i = 0; i < bones.size(); i++) {
 		bones_backup[i].save(bones[i]);
 	}
-	LocalVector<bool> bone_global_pose_dirty_backup = bone_global_pose_dirty;
+	LocalVector<bool> bone_global_pose_dirty_backup(bone_global_pose_dirty);
 
 	double saved_delta = update_delta;
 	update_delta = p_delta;
@@ -1184,7 +1184,7 @@ void Skeleton3D::force_update_bone_transforms_with_modifiers(double p_delta) {
 	for (uint32_t i = 0; i < bones.size(); i++) {
 		bones_backup[i].restore(bones[i]);
 	}
-	bone_global_pose_dirty = bone_global_pose_dirty_backup;
+	bone_global_pose_dirty = std::move(bone_global_pose_dirty_backup);
 }
 
 void Skeleton3D::force_update_all_dirty_bones() {

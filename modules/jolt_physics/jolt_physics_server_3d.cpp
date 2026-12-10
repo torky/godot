@@ -1803,9 +1803,9 @@ int JoltPhysicsServer3D::get_process_info(PS3DE::ProcessInfo p_process_info) {
 	return 0;
 }
 
-int JoltPhysicsServer3D::space_get_last_process_info(RID p_space, ProcessInfo p_info) {
+int JoltPhysicsServer3D::space_get_last_process_info(RID p_space, PS3DE::ProcessInfo p_info) {
 	JoltSpace3D *space = space_owner.get_or_null(p_space);
-	if (p_info == INFO_ACTIVE_OBJECTS) {
+	if (p_info == PS3DE::INFO_ACTIVE_OBJECTS) {
 		space->get_physics_system().GetActiveBodiesUnsafe(JPH::EBodyType::RigidBody);
 	}
 	return space->get_physics_system().GetNumBodies();

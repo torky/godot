@@ -594,7 +594,7 @@ void JoltSpace3D::_canonicalize_poses() {
 		if (shaped == nullptr) {
 			continue;
 		}
-		const Node3D *node = Object::cast_to<Node3D>(object->get_instance());
+		const Node3D *node = Object::cast_to<Node3D>(ObjectDB::get_instance(object->get_instance_id()));
 		if (node == nullptr || !node->is_inside_tree()) {
 			JoltBody3D *jolt_body = object->as_body();
 			if (jolt_body != nullptr && jolt_body->is_kinematic()) {
@@ -834,7 +834,7 @@ void JoltSpace3D::_dump_stable_keys(const String &p_path) const {
 		String name = "?";
 		const JoltObject3D *object = reinterpret_cast<const JoltObject3D *>(body->GetUserData());
 		if (object != nullptr) {
-			if (Node *node = Object::cast_to<Node>(object->get_instance())) {
+			if (Node *node = Object::cast_to<Node>(ObjectDB::get_instance(object->get_instance_id()))) {
 				name = String(node->get_path());
 			}
 		}

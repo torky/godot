@@ -473,7 +473,7 @@ void CollisionObject3D::sync_transform_to_physics() {
 	if (area) {
 		PhysicsServer3D::get_singleton()->area_set_transform(rid, get_global_transform());
 	} else {
-		PhysicsServer3D::get_singleton()->body_set_state(rid, PhysicsServer3D::BODY_STATE_TRANSFORM, get_global_transform());
+		PhysicsServer3D::get_singleton()->body_set_state(rid, PS3DE::BODY_STATE_TRANSFORM, get_global_transform());
 	}
 
 	_on_transform_changed();

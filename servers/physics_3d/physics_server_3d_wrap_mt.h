@@ -421,7 +421,7 @@ public:
 		return physics_server_3d->get_process_info(p_info);
 	}
 
-	virtual int space_get_last_process_info(RID p_space, ProcessInfo p_info) override {
+	virtual int space_get_last_process_info(RID p_space, PS3DE::ProcessInfo p_info) override {
 		return physics_server_3d->space_get_last_process_info(p_space, p_info);
 	}
 

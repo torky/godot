@@ -1830,18 +1830,18 @@ int GodotPhysicsServer3D::get_process_info(PS3DE::ProcessInfo p_info) {
 	return 0;
 }
 
-int GodotPhysicsServer3D::space_get_last_process_info(RID p_space, ProcessInfo p_info) {
+int GodotPhysicsServer3D::space_get_last_process_info(RID p_space, PS3DE::ProcessInfo p_info) {
 	GodotSpace3D *space = space_owner.get_or_null(p_space);
 	ERR_FAIL_NULL_V(space, 0);
 
 	switch (p_info) {
-		case INFO_ACTIVE_OBJECTS: {
+		case PS3DE::INFO_ACTIVE_OBJECTS: {
 			return space->get_active_objects();
 		} break;
-		case INFO_COLLISION_PAIRS: {
+		case PS3DE::INFO_COLLISION_PAIRS: {
 			return space->get_collision_pairs();
 		} break;
-		case INFO_ISLAND_COUNT: {
+		case PS3DE::INFO_ISLAND_COUNT: {
 			return space->get_island_count();
 		} break;
 	}

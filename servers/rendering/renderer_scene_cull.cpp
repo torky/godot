@@ -1029,7 +1029,7 @@ void RendererSceneCull::instance_geometry_set_transparency_dither(RID p_instance
 
 	instance->transparency_dither = p_enable;
 
-	if ((1 << instance->base_type) & RS::INSTANCE_GEOMETRY_MASK && instance->base_data) {
+	if ((1 << instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK && instance->base_data) {
 		InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(instance->base_data);
 		ERR_FAIL_NULL(geom->geometry_instance);
 		geom->geometry_instance->set_transparency_dither(p_enable);
@@ -1042,7 +1042,7 @@ void RendererSceneCull::instance_geometry_set_camera_cutout(RID p_instance, bool
 
 	instance->camera_cutout = p_enable;
 
-	if ((1 << instance->base_type) & RS::INSTANCE_GEOMETRY_MASK && instance->base_data) {
+	if ((1 << instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK && instance->base_data) {
 		InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(instance->base_data);
 		ERR_FAIL_NULL(geom->geometry_instance);
 		geom->geometry_instance->set_camera_cutout(p_enable);
@@ -1057,7 +1057,7 @@ void RendererSceneCull::instance_geometry_start_transparency_fade(RID p_instance
 	instance->transparency_fade_duration = p_duration_msec;
 	instance->transparency_fade_in = p_fade_in;
 
-	if ((1 << instance->base_type) & RS::INSTANCE_GEOMETRY_MASK && instance->base_data) {
+	if ((1 << instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK && instance->base_data) {
 		InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(instance->base_data);
 		ERR_FAIL_NULL(geom->geometry_instance);
 		geom->geometry_instance->set_transparency_fade(p_start_msec, p_duration_msec, p_fade_in);
