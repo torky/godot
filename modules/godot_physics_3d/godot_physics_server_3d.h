@@ -105,9 +105,13 @@ public:
 	virtual RID space_create() override;
 	virtual void space_set_active(RID p_space, bool p_active) override;
 	virtual bool space_is_active(RID p_space) const override;
+	virtual void space_step(RID p_space, real_t p_delta) override;
+	virtual void space_flush_queries(RID p_space) override;
+	virtual void space_flush_pending_objects(RID p_space) override {}
 
 	virtual void space_set_param(RID p_space, PS3DE::SpaceParameter p_param, real_t p_value) override;
 	virtual real_t space_get_param(RID p_space, PS3DE::SpaceParameter p_param) const override;
+	virtual real_t space_get_time(RID p_space) const override;
 
 	// this function only works on physics process, errors and returns null otherwise
 	virtual PhysicsDirectSpaceState3D *space_get_direct_state(RID p_space) override;
@@ -387,6 +391,10 @@ public:
 	virtual bool is_flushing_queries() const override { return flushing_queries; }
 
 	int get_process_info(PS3DE::ProcessInfo p_info) override;
+	virtual int space_get_last_process_info(RID p_space, PS3DE::ProcessInfo p_info) override;
+
+	virtual int space_get_body_checksum(RID p_space) override { return 0; }
+	virtual Dictionary space_get_body_checksums(RID p_space) override { return Dictionary(); }
 
 	GodotPhysicsServer3D(bool p_using_threads = false);
 	~GodotPhysicsServer3D() {}

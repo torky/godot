@@ -500,6 +500,8 @@ bool JoltPhysicsDirectSpaceState3D::intersect_ray(const PS3DT::RayParameters &p_
 	r_result.rid = object->get_rid();
 	r_result.collider_id = object->get_instance_id();
 	r_result.shape = 0;
+	r_result.fraction = hit.mFraction;
+	r_result.total_hits_considered = collector.get_total_hits_considered();
 
 	if (const JoltShapedObject3D *shaped_object = object->as_shaped()) {
 		const int shape_index = shaped_object->find_shape_index(sub_shape_id);

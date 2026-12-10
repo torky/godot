@@ -31,6 +31,7 @@
 #import "godot_application.h"
 #import "os_macos.h"
 
+#include "core/math/fp_deterministic.h"
 #include "core/profiling/profiling.h"
 #include "main/main.h"
 
@@ -39,6 +40,7 @@
 #endif
 
 __attribute__((visibility("default"))) int main(int argc, char **argv) {
+	fp_deterministic_init();
 	godot_init_profiler();
 
 	// Disable AppKit state restoration (Resume). Godot windows are not restorable, but the app-level

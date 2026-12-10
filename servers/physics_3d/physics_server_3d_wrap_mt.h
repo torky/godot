@@ -113,9 +113,13 @@ public:
 	FUNCRID(space);
 	FUNC2(space_set_active, RID, bool);
 	FUNC1RC(bool, space_is_active, RID);
+	FUNC2(space_step, RID, real_t);
+	FUNC1(space_flush_queries, RID);
+	FUNC1(space_flush_pending_objects, RID);
 
 	FUNC3(space_set_param, RID, PS3DE::SpaceParameter, real_t);
 	FUNC2RC(real_t, space_get_param, RID, PS3DE::SpaceParameter);
+	FUNC1RC(real_t, space_get_time, RID);
 
 	// this function only works on physics process, errors and returns null otherwise
 	PhysicsDirectSpaceState3D *space_get_direct_state(RID p_space) override {
@@ -412,6 +416,17 @@ public:
 
 	int get_process_info(PS3DE::ProcessInfo p_info) override {
 		return physics_server_3d->get_process_info(p_info);
+	}
+
+	virtual int space_get_last_process_info(RID p_space, ProcessInfo p_info) override {
+		return physics_server_3d->space_get_last_process_info(p_space, p_info);
+	}
+
+	virtual int space_get_body_checksum(RID p_space) override {
+		return physics_server_3d->space_get_body_checksum(p_space);
+	}
+	virtual Dictionary space_get_body_checksums(RID p_space) override {
+		return physics_server_3d->space_get_body_checksums(p_space);
 	}
 
 	PhysicsServer3DWrapMT(PhysicsServer3D *p_contained, bool p_create_thread);

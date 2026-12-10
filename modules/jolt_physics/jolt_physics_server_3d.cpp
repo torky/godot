@@ -30,6 +30,7 @@
 
 #include "jolt_physics_server_3d.h"
 
+#include "core/variant/typed_array.h"
 #include "joints/jolt_cone_twist_joint_3d.h"
 #include "joints/jolt_generic_6dof_joint_3d.h"
 #include "joints/jolt_hinge_joint_3d.h"
@@ -214,6 +215,31 @@ bool JoltPhysicsServer3D::space_is_active(RID p_space) const {
 	return active_spaces.has(space);
 }
 
+void JoltPhysicsServer3D::space_step(RID p_space, real_t p_delta) {
+	JoltSpace3D *space = space_owner.get_or_null(p_space);
+	ERR_FAIL_NULL(space);
+	ERR_FAIL_COND(space->is_stepping());
+	job_system->pre_step();
+	space->step(p_delta);
+	job_system->post_step();
+}
+
+void JoltPhysicsServer3D::space_flush_queries(RID p_space) {
+	flushing_queries = true;
+
+	JoltSpace3D *space = space_owner.get_or_null(p_space);
+	ERR_FAIL_NULL(space);
+	space->call_queries();
+
+	flushing_queries = false;
+}
+
+void JoltPhysicsServer3D::space_flush_pending_objects(RID p_space) {
+	JoltSpace3D *space = space_owner.get_or_null(p_space);
+	ERR_FAIL_NULL(space);
+	space->flush_pending_objects();
+}
+
 void JoltPhysicsServer3D::space_set_param(RID p_space, PS3DE::SpaceParameter p_param, real_t p_value) {
 	JoltSpace3D *space = space_owner.get_or_null(p_space);
 	ERR_FAIL_NULL(space);
@@ -226,6 +252,13 @@ real_t JoltPhysicsServer3D::space_get_param(RID p_space, PS3DE::SpaceParameter p
 	ERR_FAIL_NULL_V(space, 0.0);
 
 	return (real_t)space->get_param(p_param);
+}
+
+real_t JoltPhysicsServer3D::space_get_time(RID p_space) const {
+	JoltSpace3D *space = space_owner.get_or_null(p_space);
+	ERR_FAIL_NULL_V(space, 0.0);
+
+	return (real_t)space->get_time();
 }
 
 PhysicsDirectSpaceState3D *JoltPhysicsServer3D::space_get_direct_state(RID p_space) {
@@ -337,6 +370,27 @@ void JoltPhysicsServer3D::area_add_shape(RID p_area, RID p_shape, const Transfor
 	ERR_FAIL_NULL(shape);
 
 	area->add_shape(shape, p_transform, p_disabled);
+}
+
+void JoltPhysicsServer3D::area_add_shapes(RID p_area, const TypedArray<RID> &p_shapes, const TypedArray<Transform3D> &p_transforms) {
+	JoltArea3D *area = area_owner.get_or_null(p_area);
+	ERR_FAIL_NULL(area);
+
+	Vector<JoltShape3D *> shapes;
+	shapes.resize(p_shapes.size());
+	for (int i = 0; i < p_shapes.size(); i++) {
+		JoltShape3D *shape = shape_owner.get_or_null(p_shapes[i]);
+		ERR_FAIL_NULL(shape);
+		shapes.write[i] = shape;
+	}
+
+	Vector<Transform3D> transforms;
+	transforms.resize(p_transforms.size());
+	for (int i = 0; i < p_transforms.size(); i++) {
+		transforms.write[i] = p_transforms[i];
+	}
+
+	area->add_shapes(shapes, transforms);
 }
 
 void JoltPhysicsServer3D::area_set_shape(RID p_area, int p_shape_idx, RID p_shape) {
@@ -583,6 +637,27 @@ void JoltPhysicsServer3D::body_add_shape(RID p_body, RID p_shape, const Transfor
 	ERR_FAIL_NULL(shape);
 
 	body->add_shape(shape, p_transform, p_disabled);
+}
+
+void JoltPhysicsServer3D::body_add_shapes(RID p_body, const TypedArray<RID> &p_shapes, const TypedArray<Transform3D> &p_transforms) {
+	JoltBody3D *body = body_owner.get_or_null(p_body);
+	ERR_FAIL_NULL(body);
+
+	Vector<JoltShape3D *> shapes;
+	shapes.resize(p_shapes.size());
+	for (int i = 0; i < p_shapes.size(); i++) {
+		JoltShape3D *shape = shape_owner.get_or_null(p_shapes[i]);
+		ERR_FAIL_NULL(shape);
+		shapes.write[i] = shape;
+	}
+
+	Vector<Transform3D> transforms;
+	transforms.resize(p_transforms.size());
+	for (int i = 0; i < p_transforms.size(); i++) {
+		transforms.write[i] = p_transforms[i];
+	}
+
+	body->add_shapes(shapes, transforms);
 }
 
 void JoltPhysicsServer3D::body_set_shape(RID p_body, int p_shape_idx, RID p_shape) {
@@ -1601,6 +1676,26 @@ bool JoltPhysicsServer3D::joint_is_disabled_collisions_between_bodies(RID p_join
 	return joint->is_collision_disabled();
 }
 
+int JoltPhysicsServer3D::collision_object_get_internal_index(RID p_object) const {
+	if (const JoltBody3D *body = body_owner.get_or_null(p_object)) {
+		if (body->get_jolt_body() == nullptr) {
+			return -1;
+		}
+		return body->get_jolt_id().GetIndex();
+	} else if (const JoltArea3D *area = area_owner.get_or_null(p_object)) {
+		if (area->get_jolt_body() == nullptr) {
+			return -1;
+		}
+		return area->get_jolt_id().GetIndex();
+	} else if (const JoltSoftBody3D *soft_body = soft_body_owner.get_or_null(p_object)) {
+		if (soft_body->get_jolt_body() == nullptr) {
+			return -1;
+		}
+		return soft_body->get_jolt_id().GetIndex();
+	}
+	return -1;
+}
+
 void JoltPhysicsServer3D::free_rid(RID p_rid) {
 	if (JoltShape3D *shape = shape_owner.get_or_null(p_rid)) {
 		free_shape(shape);
@@ -1686,6 +1781,75 @@ bool JoltPhysicsServer3D::is_flushing_queries() const {
 
 int JoltPhysicsServer3D::get_process_info(PS3DE::ProcessInfo p_process_info) {
 	return 0;
+}
+
+int JoltPhysicsServer3D::space_get_last_process_info(RID p_space, ProcessInfo p_info) {
+	JoltSpace3D *space = space_owner.get_or_null(p_space);
+	if (p_info == INFO_ACTIVE_OBJECTS) {
+		space->get_physics_system().GetActiveBodiesUnsafe(JPH::EBodyType::RigidBody);
+	}
+	return space->get_physics_system().GetNumBodies();
+}
+
+static int _hash_float(int hash, float f) {
+	union { float f; int32_t i; } u;
+	u.f = f;
+	return hash * 31 + u.i;
+}
+
+static int _hash_vector3(int hash, const Vector3 &v) {
+	hash = _hash_float(hash, v.x);
+	hash = _hash_float(hash, v.y);
+	hash = _hash_float(hash, v.z);
+	return hash;
+}
+
+static int _hash_body_state(JoltBody3D *body) {
+	int hash = 17;
+	Transform3D t = body->get_transform_scaled();
+	hash = _hash_vector3(hash, t.origin);
+	hash = _hash_vector3(hash, t.basis.rows[0]);
+	hash = _hash_vector3(hash, t.basis.rows[1]);
+	hash = _hash_vector3(hash, t.basis.rows[2]);
+	hash = _hash_vector3(hash, body->get_linear_velocity());
+	hash = _hash_vector3(hash, body->get_angular_velocity());
+	return hash;
+}
+
+int JoltPhysicsServer3D::space_get_body_checksum(RID p_space) {
+	JoltSpace3D *space = space_owner.get_or_null(p_space);
+	ERR_FAIL_NULL_V(space, 0);
+
+	JPH::PhysicsSystem &system = space->get_physics_system();
+	const JPH::BodyID *active_bodies = system.GetActiveBodiesUnsafe(JPH::EBodyType::RigidBody);
+	JPH::uint32 count = system.GetNumActiveBodies(JPH::EBodyType::RigidBody);
+	int checksum = 17;
+
+	for (JPH::uint32 i = 0; i < count; i++) {
+		JoltBody3D *body = space->try_get_body(active_bodies[i]);
+		if (body == nullptr) continue;
+		checksum = checksum * 31 + _hash_body_state(body);
+	}
+
+	return checksum;
+}
+
+Dictionary JoltPhysicsServer3D::space_get_body_checksums(RID p_space) {
+	JoltSpace3D *space = space_owner.get_or_null(p_space);
+	Dictionary result;
+	ERR_FAIL_NULL_V(space, result);
+
+	JPH::PhysicsSystem &system = space->get_physics_system();
+	const JPH::BodyID *active_bodies = system.GetActiveBodiesUnsafe(JPH::EBodyType::RigidBody);
+	JPH::uint32 count = system.GetNumActiveBodies(JPH::EBodyType::RigidBody);
+
+	for (JPH::uint32 i = 0; i < count; i++) {
+		JoltBody3D *body = space->try_get_body(active_bodies[i]);
+		if (body == nullptr) continue;
+		result[Variant((int64_t)body->get_instance_id())] = _hash_body_state(body);
+	}
+
+	return result;
 }
 
 void JoltPhysicsServer3D::free_space(JoltSpace3D *p_space) {

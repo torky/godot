@@ -36,6 +36,7 @@
 #include "core/io/resource_loader.h"
 #include "core/os/main_loop.h"
 #include "core/os/os.h"
+#include "core/math/fp_deterministic.h"
 #include "core/profiling/profiling.h"
 #include "main/main.h"
 
@@ -132,6 +133,7 @@ void print_web_header() {
 
 /// When calling main, it is assumed FS is setup and synced.
 extern EMSCRIPTEN_KEEPALIVE int godot_web_main(int argc, char *argv[]) {
+	fp_deterministic_init();
 	godot_init_profiler();
 
 	os = new OS_Web();

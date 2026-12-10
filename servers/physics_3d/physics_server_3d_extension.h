@@ -95,6 +95,7 @@ public:
 	EXBIND0RC(uint32_t, get_collision_mask);
 
 	EXBIND0RC(int, get_contact_count)
+	// EXBIND0RC(int, get_transform_updates)
 
 	EXBIND1RC(Vector3, get_contact_local_position, int)
 	EXBIND1RC(Vector3, get_contact_local_normal, int)
@@ -237,9 +238,13 @@ public:
 	EXBIND0R(RID, space_create)
 	EXBIND2(space_set_active, RID, bool)
 	EXBIND1RC(bool, space_is_active, RID)
+	EXBIND2(space_step, RID, real_t)
+	EXBIND1(space_flush_queries, RID)
+	EXBIND1(space_flush_pending_objects, RID)
 
 	EXBIND3(space_set_param, RID, PS3DE::SpaceParameter, real_t)
 	EXBIND2RC(real_t, space_get_param, RID, PS3DE::SpaceParameter)
+	EXBIND1RC(real_t, space_get_time, RID)
 
 	EXBIND1R(PhysicsDirectSpaceState3D *, space_get_direct_state, RID)
 
@@ -551,6 +556,10 @@ public:
 
 	EXBIND0RC(bool, is_flushing_queries)
 	EXBIND1R(int, get_process_info, PS3DE::ProcessInfo)
+	EXBIND2R(int, space_get_last_process_info, RID, PS3DE::ProcessInfo)
+
+	EXBIND1R(int, space_get_body_checksum, RID)
+	EXBIND1R(Dictionary, space_get_body_checksums, RID)
 
 	PhysicsServer3DExtension();
 	~PhysicsServer3DExtension();

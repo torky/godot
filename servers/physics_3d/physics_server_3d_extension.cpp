@@ -105,6 +105,7 @@ void PhysicsDirectBodyState3DExtension::_bind_methods() {
 	GDVIRTUAL_BIND(_get_collision_mask);
 
 	GDVIRTUAL_BIND(_get_contact_count);
+	// GDVIRTUAL_BIND(_get_transform_updates);
 
 	GDVIRTUAL_BIND(_get_contact_local_position, "contact_idx");
 	GDVIRTUAL_BIND(_get_contact_local_normal, "contact_idx");
@@ -165,9 +166,13 @@ void PhysicsServer3DExtension::_bind_methods() {
 	GDVIRTUAL_BIND(_space_create);
 	GDVIRTUAL_BIND(_space_set_active, "space", "active");
 	GDVIRTUAL_BIND(_space_is_active, "space");
+	GDVIRTUAL_BIND(_space_step, "space", "delta")
+	GDVIRTUAL_BIND(_space_flush_queries, "space")
+	GDVIRTUAL_BIND(_space_flush_pending_objects, "space")
 
 	GDVIRTUAL_BIND(_space_set_param, "space", "param", "value");
 	GDVIRTUAL_BIND(_space_get_param, "space", "param");
+	GDVIRTUAL_BIND(_space_get_time, "space");
 
 	GDVIRTUAL_BIND(_space_get_direct_state, "space");
 
@@ -441,6 +446,10 @@ void PhysicsServer3DExtension::_bind_methods() {
 
 	GDVIRTUAL_BIND(_is_flushing_queries);
 	GDVIRTUAL_BIND(_get_process_info, "process_info");
+	GDVIRTUAL_BIND(_space_get_last_process_info, "space", "process_info");
+
+	GDVIRTUAL_BIND(_space_get_body_checksum, "space");
+	GDVIRTUAL_BIND(_space_get_body_checksums, "space");
 }
 
 PhysicsServer3DExtension::PhysicsServer3DExtension() {

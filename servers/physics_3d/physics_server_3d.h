@@ -97,9 +97,13 @@ public:
 	virtual RID space_create() = 0;
 	virtual void space_set_active(RID p_space, bool p_active) = 0;
 	virtual bool space_is_active(RID p_space) const = 0;
+	virtual void space_step(RID p_space, real_t p_delta) = 0;
+	virtual void space_flush_queries(RID p_space) = 0;
+	virtual void space_flush_pending_objects(RID p_space) = 0;
 
 	virtual void space_set_param(RID p_space, PS3DE::SpaceParameter p_param, real_t p_value) = 0;
 	virtual real_t space_get_param(RID p_space, PS3DE::SpaceParameter p_param) const = 0;
+	virtual real_t space_get_time(RID p_space) const = 0;
 
 	// this function only works on physics process, errors and returns null otherwise
 	virtual PhysicsDirectSpaceState3D *space_get_direct_state(RID p_space) = 0;
@@ -120,6 +124,7 @@ public:
 	virtual RID area_get_space(RID p_area) const = 0;
 
 	virtual void area_add_shape(RID p_area, RID p_shape, const Transform3D &p_transform = Transform3D(), bool p_disabled = false) = 0;
+	virtual void area_add_shapes(RID p_area, const TypedArray<RID> &p_shapes, const TypedArray<Transform3D> &p_transforms);
 	virtual void area_set_shape(RID p_area, int p_shape_idx, RID p_shape) = 0;
 	virtual void area_set_shape_transform(RID p_area, int p_shape_idx, const Transform3D &p_transform) = 0;
 
@@ -167,6 +172,7 @@ public:
 	virtual PS3DE::BodyMode body_get_mode(RID p_body) const = 0;
 
 	virtual void body_add_shape(RID p_body, RID p_shape, const Transform3D &p_transform = Transform3D(), bool p_disabled = false) = 0;
+	virtual void body_add_shapes(RID p_body, const TypedArray<RID> &p_shapes, const TypedArray<Transform3D> &p_transforms);
 	virtual void body_set_shape(RID p_body, int p_shape_idx, RID p_shape) = 0;
 	virtual void body_set_shape_transform(RID p_body, int p_shape_idx, const Transform3D &p_transform) = 0;
 
@@ -379,6 +385,8 @@ public:
 
 	/* MISC */
 
+	virtual int collision_object_get_internal_index(RID p_object) const { return -1; } // Returns physics engine internal index for body/area/soft_body, -1 if not supported or invalid RID
+
 	virtual void free_rid(RID p_rid) = 0;
 #ifndef DISABLE_DEPRECATED
 	[[deprecated("Use `free_rid()` instead.")]] void free(RID p_rid) {
@@ -397,6 +405,10 @@ public:
 	virtual bool is_flushing_queries() const = 0;
 
 	virtual int get_process_info(PS3DE::ProcessInfo p_info) = 0;
+	virtual int space_get_last_process_info(RID p_space, PS3DE::ProcessInfo p_info) = 0;
+
+	virtual int space_get_body_checksum(RID p_space) = 0;
+	virtual Dictionary space_get_body_checksums(RID p_space) = 0;
 
 	PhysicsServer3D();
 	~PhysicsServer3D();
