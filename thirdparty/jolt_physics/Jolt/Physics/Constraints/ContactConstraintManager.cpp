@@ -1413,11 +1413,12 @@ void ContactConstraintManager::OnCCDContactAdded(ContactAllocator &ioContactAllo
 	// The remainder of this function only deals with calling contact callbacks, if there's no contact callback we also don't need to do this work
 	if (mContactListener != nullptr)
 	{
-		// Swap bodies so that body 1 id < body 2 id
+		// Order the bodies like AddContactConstraint does for solid pairs (on the stable key), so a CCD contact and a discrete contact of the same pair
+		// share one cache key and reach the listener in the same orientation, independent of BodyID assignment order (CCD supports no sensors)
 		const ContactManifold *manifold;
 		const Body *body1, *body2;
 		ContactManifold temp;
-		if (inBody2.GetID() < inBody1.GetID())
+		if (inBody2.IsStableLess(inBody1))
 		{
 			body1 = &inBody2;
 			body2 = &inBody1;

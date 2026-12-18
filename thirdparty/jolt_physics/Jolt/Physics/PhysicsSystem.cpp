@@ -1988,10 +1988,11 @@ void PhysicsSystem::JobFindCCDContacts(const PhysicsUpdateContext *ioContext, Ph
 				if (mBody1.GetID() == inResult.mBodyID)
 					return;
 
-				// Avoid treating duplicates, if both bodies are doing CCD then only consider collision if body ID < other body ID
+				// Avoid treating duplicates, if both bodies are doing CCD then only consider collision if this body comes first in stable order,
+				// so which body of the pair casts does not depend on BodyID assignment order
 				const Body &body2 = mBodyManager.GetBody(inResult.mBodyID);
 				const CCDBody *ccd_body2 = sGetCCDBody(body2, mStep);
-				if (ccd_body2 != nullptr && mCCDBody.mBodyID1 > ccd_body2->mBodyID1)
+				if (ccd_body2 != nullptr && body2.IsStableLess(mBody1))
 					return;
 
 				// Test group filter
@@ -2224,12 +2225,12 @@ void PhysicsSystem::JobResolveCCDContacts(PhysicsUpdateContext *ioContext, Physi
 				*(dst_ccd_bodies++) = src_ccd_bodies++;
 
 			// Which we then sort
-			QuickSort(sorted_ccd_bodies, sorted_ccd_bodies + num_ccd_bodies, [](const CCDBody *inBody1, const CCDBody *inBody2)
+			QuickSort(sorted_ccd_bodies, sorted_ccd_bodies + num_ccd_bodies, [this](const CCDBody *inBody1, const CCDBody *inBody2)
 				{
 					if (inBody1->mFractionPlusSlop != inBody2->mFractionPlusSlop)
 						return inBody1->mFractionPlusSlop < inBody2->mFractionPlusSlop;
 
-					return inBody1->mBodyID1 < inBody2->mBodyID1;
+					return mBodyManager.GetBody(inBody1->mBodyID1).IsStableLess(mBodyManager.GetBody(inBody2->mBodyID1));
 				});
 		}
 
