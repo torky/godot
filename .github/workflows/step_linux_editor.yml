@@ -143,7 +143,7 @@ jobs:
           curl -sSfL --retry 3 -o "$RUNNER_TEMP/sniper.tar.gz" "https://repo.steampowered.com/steamrt3/images/$SNIPER_VERSION/com.valvesoftware.SteamRuntime.Sdk-amd64%2Ci386-sniper-sysroot.tar.gz"
           echo "$SNIPER_SHA256  $RUNNER_TEMP/sniper.tar.gz" | sha256sum -c -
           mkdir -p ~/sniper
-          tar -xzf "$RUNNER_TEMP/sniper.tar.gz" -C ~/sniper --no-same-owner ./lib ./lib64 ./usr/include ./usr/lib/x86_64-linux-gnu ./usr/lib/gcc-14
+          tar -xzf "$RUNNER_TEMP/sniper.tar.gz" -C ~/sniper --no-same-owner lib lib64 usr/include usr/lib/x86_64-linux-gnu usr/lib/gcc-14
           rm "$RUNNER_TEMP/sniper.tar.gz"
           cd ~/sniper
           find . -type l -lname '/*' | while read -r link; do
