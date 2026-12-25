@@ -1,4 +1,4 @@
-name: Step Linux editor (mono, headless-capable)
+name: Step Linux editor and release template (mono)
 on:
   push:
     branches: [step4.8]
@@ -93,12 +93,118 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}-${GITHUB_SHA::10}-linux"
-          NOTES="Linux x86_64 mono editor (clang, lld, accesskit=no) built from ${GITHUB_SHA} on ${GITHUB_REF_NAME}. Runs headless with --headless."
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "out/$ARCHIVE" "out/$ARCHIVE.sha256" --clobber
-          else
-            gh release create "$TAG" "out/$ARCHIVE" "out/$ARCHIVE.sha256" --target "$GITHUB_SHA" --title "$TAG" --notes "$NOTES"
-          fi
+          NOTES="Linux x86_64 mono editor and release export template (clang, lld, accesskit=no) built from ${GITHUB_SHA} on ${GITHUB_REF_NAME}. The editor runs headless with --headless."
+          for attempt in 1 2 3; do
+            gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes "$NOTES" || true
+            gh release upload "$TAG" "out/$ARCHIVE" "out/$ARCHIVE.sha256" --clobber && exit 0
+            sleep 10
+          done
+          exit 1
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.CACHE_NAME }}
+          path: out/
+          retention-days: 7
+
+  template:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CACHE_NAME: step-linux-template-release-mono
+      OUT_BIN: godot.linuxbsd.template_release.x86_64.mono
+      ARCHIVE: godot-linux-template-release-mono.tar.xz
+      # The template links against the Steam Runtime 3 (sniper) SDK, so it runs on every distro with this glibc or newer.
+      MAX_GLIBC: "2.31"
+      SNIPER_VERSION: 3.0.20261110.268881
+      SNIPER_SHA256: 89e18e0b0605609b1313e3177ae90a4cac04bb765a13ddc1692c8da5c2898ef1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-bin lld
+          clang --version
+          ld.lld --version
+
+      - name: Restore Steam Runtime sysroot
+        id: sysroot
+        uses: actions/cache@v6
+        with:
+          path: ~/sniper
+          key: sniper-sysroot-${{ env.SNIPER_VERSION }}-1
+
+      - name: Download Steam Runtime sysroot
+        if: steps.sysroot.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/sniper.tar.gz" "https://repo.steampowered.com/steamrt3/images/$SNIPER_VERSION/com.valvesoftware.SteamRuntime.Sdk-amd64%2Ci386-sniper-sysroot.tar.gz"
+          echo "$SNIPER_SHA256  $RUNNER_TEMP/sniper.tar.gz" | sha256sum -c -
+          mkdir -p ~/sniper
+          tar -xzf "$RUNNER_TEMP/sniper.tar.gz" -C ~/sniper --no-same-owner ./lib ./lib64 ./usr/include ./usr/lib/x86_64-linux-gnu ./usr/lib/gcc-14
+          rm "$RUNNER_TEMP/sniper.tar.gz"
+          cd ~/sniper
+          find . -type l -lname '/*' | while read -r link; do
+            ln -sfnr ".$(readlink "$link")" "$link"
+          done
+
+      - name: Restore Godot build cache
+        uses: ./.github/actions/godot-cache-restore
+        with:
+          cache-name: ${{ env.CACHE_NAME }}
+        continue-on-error: true
+
+      - name: Setup Python and SCons
+        uses: ./.github/actions/godot-deps
+
+      - name: Compilation
+        uses: ./.github/actions/godot-build
+        with:
+          scons-flags: >-
+            module_mono_enabled=yes use_llvm=yes linker=lld accesskit=no
+            "ccflags=--sysroot=/home/runner/sniper --gcc-install-dir=/home/runner/sniper/usr/lib/gcc-14/lib/gcc/x86_64-linux-gnu/14"
+            "linkflags=--sysroot=/home/runner/sniper --gcc-install-dir=/home/runner/sniper/usr/lib/gcc-14/lib/gcc/x86_64-linux-gnu/14"
+          platform: linuxbsd
+          target: template_release
+
+      - name: Save Godot build cache
+        uses: ./.github/actions/godot-cache-save
+        with:
+          cache-name: ${{ env.CACHE_NAME }}
+        continue-on-error: true
+
+      - name: Package
+        run: |
+          mkdir -p out/pkg
+          cp "$(ls bin/godot.linuxbsd.template_release.x86_64*.mono | head -1)" "out/pkg/$OUT_BIN"
+          strip "out/pkg/$OUT_BIN"
+          chmod +x "out/pkg/$OUT_BIN"
+          NEEDED="$(objdump -T "out/pkg/$OUT_BIN" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+          echo "Needs $NEEDED, limit GLIBC_$MAX_GLIBC"
+          test "$(printf '%s\n' "$NEEDED" "GLIBC_$MAX_GLIBC" | sort -V | tail -1)" = "GLIBC_$MAX_GLIBC"
+          for image in debian:11 ubuntu:20.04 ubuntu:22.04 debian:12 fedora:latest archlinux:latest; do
+            echo "== $image"
+            docker run --rm -v "$PWD/out/pkg:/pkg:ro" "$image" "/pkg/$OUT_BIN" --headless --version
+          done
+          XZ_OPT=-T0 tar -C out/pkg -cJf "out/$ARCHIVE" .
+          (cd out && sha256sum "$ARCHIVE" > "$ARCHIVE.sha256")
+          ls -l out
+          cat "out/$ARCHIVE.sha256"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}-${GITHUB_SHA::10}-linux"
+          NOTES="Linux x86_64 mono editor and release export template (clang, lld, accesskit=no) built from ${GITHUB_SHA} on ${GITHUB_REF_NAME}. The editor runs headless with --headless."
+          for attempt in 1 2 3; do
+            gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes "$NOTES" || true
+            gh release upload "$TAG" "out/$ARCHIVE" "out/$ARCHIVE.sha256" --clobber && exit 0
+            sleep 10
+          done
+          exit 1
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
