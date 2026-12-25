@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <Jolt/Geometry/AABox.h>
 #include <Jolt/Physics/Body/BodyPair.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhase.h>
@@ -99,8 +100,19 @@ public:
 		/// Contains the information needed to cast a body through the scene to do continuous collision detection
 		struct CCDBody
 		{
-							CCDBody(BodyID inBodyID1, Vec3Arg inDeltaPosition, float inLinearCastThresholdSq, float inMaxPenetration) : mDeltaPosition(inDeltaPosition), mBodyID1(inBodyID1), mLinearCastThresholdSq(inLinearCastThresholdSq), mMaxPenetration(inMaxPenetration) { }
+							CCDBody(BodyID inBodyID1, Vec3Arg inDeltaPosition, const AABox &inBounds, float inLinearCastThresholdSq, float inMaxPenetration) : mSweptBounds(sSweep(inBounds, inDeltaPosition)), mDeltaPosition(inDeltaPosition), mBodyID1(inBodyID1), mLinearCastThresholdSq(inLinearCastThresholdSq), mMaxPenetration(inMaxPenetration) { }
 
+			/// Bounds of a box over its motion, with a margin for rounding
+			static AABox	sSweep(const AABox &inBounds, Vec3Arg inDeltaPosition)
+			{
+				AABox swept = inBounds;
+				swept.Translate(inDeltaPosition);
+				swept.Encapsulate(inBounds);
+				swept.ExpandBy(Vec3::sReplicate(0.01f));
+				return swept;
+			}
+
+			AABox			mSweptBounds;											///< World space bounds of the body over its motion in this step, to quickly reject other CCD bodies
 			Vec3			mDeltaPosition;											///< Desired rotation step
 			Vec3			mContactNormal;											///< World space normal of closest hit (only valid if mFractionPlusSlop < 1)
 			RVec3			mContactPointOn2;										///< World space contact point on body 2 of closest hit (only valid if mFractionPlusSlop < 1)
