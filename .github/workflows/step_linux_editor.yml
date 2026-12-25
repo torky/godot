@@ -135,7 +135,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/sniper
-          key: sniper-sysroot-${{ env.SNIPER_VERSION }}-1
+          key: sniper-sysroot-${{ env.SNIPER_VERSION }}-2
 
       - name: Download Steam Runtime sysroot
         if: steps.sysroot.outputs.cache-hit != 'true'
@@ -143,12 +143,35 @@ jobs:
           curl -sSfL --retry 3 -o "$RUNNER_TEMP/sniper.tar.gz" "https://repo.steampowered.com/steamrt3/images/$SNIPER_VERSION/com.valvesoftware.SteamRuntime.Sdk-amd64%2Ci386-sniper-sysroot.tar.gz"
           echo "$SNIPER_SHA256  $RUNNER_TEMP/sniper.tar.gz" | sha256sum -c -
           mkdir -p ~/sniper
-          tar -xzf "$RUNNER_TEMP/sniper.tar.gz" -C ~/sniper --no-same-owner lib lib64 usr/include usr/lib/x86_64-linux-gnu usr/lib/gcc-14
+          tar -xzf "$RUNNER_TEMP/sniper.tar.gz" -C ~/sniper --no-same-owner lib lib64 usr/include usr/lib/x86_64-linux-gnu usr/lib/gcc-14 usr/lib/gcc/x86_64-linux-gnu/10/libgcc_eh.a
           rm "$RUNNER_TEMP/sniper.tar.gz"
           cd ~/sniper
           find . -type l -lname '/*' | while read -r link; do
             ln -sfnr ".$(readlink "$link")" "$link"
           done
+          # The runtime's GCC 14 has no static unwinder; GCC 10's has the same ABI.
+          ln -sr usr/lib/gcc/x86_64-linux-gnu/10/libgcc_eh.a usr/lib/gcc-14/lib/gcc/x86_64-linux-gnu/14/libgcc_eh.a
+
+      - name: Test the sysroot
+        run: |
+          cat > "$RUNNER_TEMP/t.cpp" <<'EOF'
+          #include <cmath>
+          #include <cstdio>
+          #include <cstdlib>
+          #include <stdexcept>
+          #include <string>
+          #include <thread>
+          int main(int argc, char **argv) {
+            int caught = 0;
+            std::thread worker([&] { try { throw std::runtime_error(std::to_string(argc)); } catch (const std::exception &e) { caught = std::atoi(e.what()); } });
+            worker.join();
+            std::printf("sysroot ok %d %.3f\n", caught, std::pow(2.0, argc));
+            return caught == argc ? 0 : 1;
+          }
+          EOF
+          clang++ --sysroot=$HOME/sniper --gcc-install-dir=$HOME/sniper/usr/lib/gcc-14/lib/gcc/x86_64-linux-gnu/14 -std=gnu++17 -O2 -fuse-ld=lld -static-libgcc -static-libstdc++ -rdynamic "$RUNNER_TEMP/t.cpp" -o "$RUNNER_TEMP/t" -lpthread -ldl -lrt -lm
+          objdump -T "$RUNNER_TEMP/t" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+          docker run --rm -v "$RUNNER_TEMP/t:/t:ro" debian:11 /t
 
       - name: Restore Godot build cache
         uses: ./.github/actions/godot-cache-restore
@@ -160,6 +183,7 @@ jobs:
         uses: ./.github/actions/godot-deps
 
       - name: Compilation
+        id: compile
         uses: ./.github/actions/godot-build
         with:
           scons-flags: >-
@@ -170,6 +194,7 @@ jobs:
           target: template_release
 
       - name: Save Godot build cache
+        if: always() && steps.compile.outcome != 'skipped'
         uses: ./.github/actions/godot-cache-save
         with:
           cache-name: ${{ env.CACHE_NAME }}
